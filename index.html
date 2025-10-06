@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Flight Dashboard - Battery Display Line</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        :root {
+            --neon-green: #39ff14;
+            --dark-grey: #333;
+            --mid-grey: #555;
+            --light-grey: #aaa;
+            --warning-orange: #ffab00;
+            --danger-red: #ff0000;
+            --bg-black: #050505;
+        }
+
+        body {
+            background-color: #000;
+            color: var(--neon-green);
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .dashboard-container {
+            width: 1400px;
+            height: 750px;
+            background-color: var(--bg-black);
+            border: 2px solid var(--dark-grey);
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            grid-template-rows: 50px 1fr 1fr 60px;
+            gap: 15px;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .component-panel {
+            border: 2px solid var(--dark-grey);
+            border-radius: 10px;
+            padding: 10px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            color: var(--light-grey);
+        }
+        .header .percent-value { margin: 0 30px; transition: color 0.5s; }
+
+        .gauge-wrapper {
+            grid-row: 2;
+        }
+        .gauge {
+            position: relative; width: 300px; height: 150px; border-radius: 150px 150px 0 0;
+            overflow: hidden; background: conic-gradient(from -90deg, var(--neon-green) 0 135deg, var(--warning-orange) 135deg 162deg, var(--danger-red) 162deg 180deg);
+        }
+        .gauge::before {
+            content: ''; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 0;
+            background: var(--bg-black); border-radius: 140px 140px 0 0;
+        }
+        .needle {
+            position: absolute; bottom: 0; left: 50%; width: 8px; height: 120px; background: white;
+            transform-origin: bottom center; transform: translateX(-50%) rotate(0deg); transition: transform 0.5s ease-in-out;
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .gauge-center {
+            position: absolute; bottom: -10px; left: 50%; width: 20px; height: 20px; background: var(--mid-grey);
+            border-radius: 50%; transform: translateX(-50%); border: 2px solid var(--light-grey);
+        }
+        .gauge-readout { font-size: 3.5rem; font-weight: 700; }
+        .gauge-label { font-size: 1rem; color: var(--light-grey); letter-spacing: 2px; }
+        
+        .flight-instruments {
+            grid-row: 3;
+        }
+        .instrument { text-align: center; }
+        .instrument-value { font-size: 2.2rem; font-weight: 700; }
+        .instrument-unit { font-size: 1.2rem; color: var(--mid-grey); margin-left: 10px; }
+        .instrument-label { font-size: 0.9rem; color: var(--light-grey); letter-spacing: 2px; }
+
+        .center-console {
+            grid-column: 2;
+            grid-row: 2 / span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .center-console .component-panel {
+            width: 100%;
+            flex-grow: 1;
+        }
+
+        /* --- BATTERY MAIN DISPLAY WITH CENTER LINE --- */
+        .battery-main-display {
+            border: 4px solid var(--mid-grey); 
+            font-size: 3rem; 
+            font-weight: 700;
+            width: 180px; 
+            height: 100px; 
+            background-color: var(--neon-green); 
+            color: black;
+            display: flex; 
+            justify-content: space-around; /* Distributes space around items */
+            align-items: center; 
+            animation: pulse 3s infinite ease-in-out;
+            position: relative; /* Needed for absolute positioning of pseudo-element */
+        }
+
+        .battery-main-display::after {
+            content: ''; /* Required for pseudo-elements */
+            position: absolute; /* Position relative to the parent */
+            left: 50%; /* Center horizontally */
+            transform: translateX(-50%); /* Adjust for its own width */
+            width: 2px; /* Thickness of the line */
+            height: 80%; /* Height of the line, e.g., 80% of parent height */
+            background-color: var(--dark-grey); /* Color of the line */
+            border-radius: 1px; /* Slightly rounded ends for the line */
+        }
+
+        /* --- AIRCRAFT DISPLAY STYLE (WITH GREEN BORDER) --- */
+        #aircraft-display {
+            cursor: pointer;
+            width: 150px;
+            height: auto;
+            max-width: 100%;
+            max-height: 100%;
+            opacity: 1; /* Make image always visible */
+            filter: drop-shadow(0 0 10px var(--neon-green)); /* Changed glow to green */
+            border: 2px solid var(--neon-green); /* Added green border */
+            border-radius: 5px; /* Optional: adds a slight roundness to the corners */
+        }
+
+        .timer { font-size: 3.5rem; color: var(--light-grey); }
+        .voltages { text-align: center; line-height: 1.5; font-size: 1.2rem; }
+        .voltages span { color: var(--light-grey); font-size: 0.9rem; display: block; }
+        
+        .status-panel {
+            grid-column: 1 / -1;
+            grid-row: 4;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+            font-size: 1rem;
+            color: var(--light-grey);
+            border: 2: px solid var(--dark-grey);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .status-item { display: flex; align-items: center; gap: 8px; }
+        .status-light { width: 12px; height: 12px; background-color: var(--neon-green); border-radius: 50%; box-shadow: 0 0 8px var(--neon-green); }
+        
+        @keyframes pulse { 50% { box-shadow: 0 0 20px var(--neon-green), 0 0 30px var(--neon-green); } }
+        @keyframes flash { 50% { opacity: 0.3; } }
+        .warning { color: var(--danger-red) !important; animation: flash 1s infinite; }
+        
+        #animation-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.7);
+            display: none; justify-content: center; align-items: center; z-index: 100; backdrop-filter: blur(5px); overflow: hidden;
+        }
+        #animated-plane { width: 400px; height: auto; filter: drop-shadow(0 0 15px white); }
+        .fly-animation { animation: fly-across 4s ease-in-out forwards; }
+        @keyframes fly-across { 0% { transform: translateX(-100vw); } 100% { transform: translateX(100vw); } }
+
+    </style>
+</head>
+<body>
+    <div id="animation-overlay">
+        <img id="animated-plane" src="/image.png" alt="Animated Aircraft"/>
+    </div>
+
+    <div class="dashboard-container">
+        <div class="header">
+            <span class="percent-value" id="battery-f-percent">98%</span>
+            <span class="percent-value" id="battery-r-percent">98%</span>
+        </div>
+
+        <div class="gauge-wrapper component-panel" style="grid-column: 1;">
+            <div class="gauge"><div class="needle" id="rpm-needle"></div><div class="gauge-center"></div></div>
+            <div class="gauge-readout" id="rpm-readout">2040</div><div class="gauge-label">TACHOMETER</div>
+        </div>
+        <div class="flight-instruments component-panel" style="grid-column: 1;">
+            <div class="instrument">
+                <div class="instrument-value" id="spd-value">135<span class="instrument-unit">KTS</span></div>
+                <div class="instrument-label">AIRSPEED</div>
+            </div>
+            <div class="instrument">
+                <div class="instrument-value" id="vs-value">+500<span class="instrument-unit">FPM</span></div>
+                <div class="instrument-label">VERTICAL SPEED</div>
+            </div>
+        </div>
+
+        <div class="center-console">
+            <div class="component-panel">
+                 <div class="battery-main-display"><span>F</span><span>R</span></div>
+            </div>
+            <div class="component-panel">
+                <img id="aircraft-display" src="image.png" alt="Aircraft Icon"/>
+            </div>
+             <div class="component-panel">
+                <div class="timer" id="timer">00:00</div>
+            </div>
+            <div class="component-panel">
+                 <div class="voltages">
+                    <div id="main-voltage">412 V <span>BATTERY</span></div>
+                    <div id="aux-voltage">13.00 V <span>AUX. BATTERY</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="gauge-wrapper component-panel" style="grid-column: 3;">
+            <div class="gauge"><div class="needle" id="power-needle"></div><div class="gauge-center"></div></div>
+            <div class="gauge-readout" id="power-readout">43</div><div class="gauge-label">POWER</div>
+        </div>
+        <div class="flight-instruments component-panel" style="grid-column: 3;">
+            <div class="instrument">
+                <div class="instrument-value" id="alt-value">8500<span class="instrument-unit">FT</span></div>
+                <div class="instrument-label">ALTITUDE</div>
+            </div>
+        </div>
+        
+        <div class="status-panel">
+            <div class="status-item"><div class="status-light"></div><span>SYSTEMS OK</span></div>
+            <div class="status-item"><div class="status-light"></div><span>FLIGHT CTRL ACTIVE</span></div>
+            <div class="status-item"><div class="status-light"></div><span>BMS NOMINAL</span></div>
+            <div class="status-item"><div class="status-light"></div><span>NAV ONLINE</span></div>
+        </div>
+    </div>
+
+    <script>
+        // --- ALL JAVASCRIPT LOGIC REMAINS THE SAME ---
+        const rpmReadout = document.getElementById('rpm-readout');
+        const rpmNeedle = document.getElementById('rpm-needle');
+        const powerReadout = document.getElementById('power-readout');
+        const powerNeedle = document.getElementById('power-needle');
+        const timerEl = document.getElementById('timer');
+        const spdValue = document.getElementById('spd-value');
+        const altValue = document.getElementById('alt-value');
+        const vsValue = document.getElementById('vs-value');
+        const batteryFEl = document.getElementById('battery-f-percent');
+        const batteryREl = document.getElementById('battery-r-percent');
+        const mainVoltageEl = document.getElementById('main-voltage');
+
+        document.getElementById('aircraft-display').addEventListener('click', () => {
+            const overlay = document.getElementById('animation-overlay');
+            const plane = document.getElementById('animated-plane');
+            overlay.style.display = 'flex';
+            plane.classList.add('fly-animation');
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                plane.classList.remove('fly-animation');
+            }, 4000);
+        });
+
+        let totalSeconds = 0;
+        let altitude = 8500;
+        let batteryF = 98.0;
+        let batteryR = 98.0;
+
+        setInterval(updateDashboard, 1000);
+
+        function updateDashboard() {
+            totalSeconds++;
+            let minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+            let seconds = String(totalSeconds % 60).padStart(2, '0');
+            timerEl.textContent = `${minutes}:${seconds}`;
+
+            altitude += 8;
+            batteryF -= 0.01;
+            batteryR -= 0.01;
+            
+            let rpm = 2000 + Math.random() * 150;
+            rpmReadout.textContent = Math.round(rpm);
+            rpmNeedle.style.transform = `translateX(-50%) rotate(${(rpm / 4000) * 180 - 90}deg)`;
+
+            let power = 40 + Math.random() * 10;
+            powerReadout.textContent = Math.round(power);
+            powerNeedle.style.transform = `translateX(-50%) rotate(${(power / 100) * 180 - 90}deg)`;
+            
+            altValue.innerHTML = `${Math.round(altitude)}<span class="instrument-unit">FT</span>`;
+            let speed = 135 + (Math.random() - 0.5) * 4;
+            spdValue.innerHTML = `${Math.round(speed)}<span class="instrument-unit">KTS</span>`;
+            
+            mainVoltageEl.innerHTML = `${(412 - (98-batteryF)*2).toFixed(0)} V <span>BATTERY</span>`;
+            updateBattery(batteryFEl, batteryF);
+            updateBattery(batteryREl, batteryR);
+        }
+        
+        function updateBattery(element, level) {
+            element.textContent = `${level.toFixed(1)}%`;
+            if (level < 20) {
+                element.classList.add('warning');
+            } else {
+                element.classList.remove('warning');
+            }
+        }
+        
+        updateDashboard();
+    </script>
+</body>
+</html>
